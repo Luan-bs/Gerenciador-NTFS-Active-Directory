@@ -1,0 +1,19 @@
+# Dados sensíveis e arquivos de ambiente local
+src/config/AppConfig.ps1
+
+# Backups de ACLs e logs de auditoria
+backup/
+logs/
+
+# Rascunhos, cópias e arquivos temporários de desenvolvimento
+src/ui/*copy*.xaml
+*.lnk
+*.log
+
+# Arquivos de sistema operacional
+Thumbs.db
+.DS_Store
+desktop.ini
+
+ROADMAP.md
+design-system.md
