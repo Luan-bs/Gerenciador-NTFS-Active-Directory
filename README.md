@@ -1,14 +1,18 @@
-# Gerenciador_AD
+<p align="center">
+  <img src="docs/img/icon.jpg" alt="Logo Suite PDF" width="128" />
+</p>
 
-**Desenvolvedor:** Luan Bitencourt Sarmento
+<h1 align="center">Gerenciador de ACLS Active Directory</h1>
+
+<p align="center"><b>Desenvolvedor:</b> Luan Bitencourt Sarmento</p>
+
+---
 
 Ferramenta em PowerShell (interface gráfica WPF/XAML) para automatizar a liberação, consulta e auditoria de acessos NTFS integrados ao Active Directory, substituindo o processo manual pelas Configurações de Segurança Avançadas do Windows.
 
 Desenvolvido para a **Terceirize Mais** na atuação como **Suporte de TI, Sistemas e Infraestrutura**, visando padronizar e dar segurança operacional às liberações de acesso em servidores de arquivos corporativos.
 
 A aplicação analisa permissões individuais, grupos do AD (diretos, aninhados e *Primary Group*), herança, escopo e regras de negação (`Deny`), aplicando apenas o necessário sem reduzir acessos preexistentes.
-
----
 
 ## Pré-requisitos
 
@@ -54,6 +58,9 @@ Gerenciador_AD/
 ---
 
 ## Funcionalidades (Interface Gráfica)
+<p align="center">
+  <img src="docs/img/system.jpg" alt="Interface Gráfica do Suite PDF" width="850" />
+</p>
 
 1. **Nova Liberação:**
    * Busca de usuário no AD (acionada com **ENTER** ou clique), exibindo `Nome | Login | Departamento | Status` e botão **Ver Grupos**.
