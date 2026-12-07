@@ -2,7 +2,7 @@
   <img src="docs/img/icon.jpg" alt="Logo Suite PDF" width="128" />
 </p>
 
-<h1 align="center">Gerenciador de ACLS Active Directory</h1>
+<h1 align="center">Gerenciador de ACLs Active Directory</h1>
 
 <p align="center"><b>Desenvolvedor:</b> Luan Bitencourt Sarmento</p>
 

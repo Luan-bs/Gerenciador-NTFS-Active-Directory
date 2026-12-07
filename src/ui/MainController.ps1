@@ -10,13 +10,25 @@ function Start-MainController {
     $reader    = New-Object System.Xml.XmlNodeReader $xaml
     $window    = [Windows.Markup.XamlReader]::Load($reader)
 
-    # Cabeçalho, status e overlay de loading
+    # Cabeçalho, status e overlays
     $TxtVersao         = $window.FindName("TxtVersao")
     $TxtAmbiente       = $window.FindName("TxtAmbiente")
     $TxtStatus         = $window.FindName("TxtStatus")
     $LoadingOverlay    = $window.FindName("LoadingOverlay")
     $TxtLoadingTitulo  = $window.FindName("TxtLoadingTitulo")
     $TxtLoadingDetalhe = $window.FindName("TxtLoadingDetalhe")
+
+    $FeedbackOverlay          = $window.FindName("FeedbackOverlay")
+    $BorderFeedbackHeader     = $window.FindName("BorderFeedbackHeader")
+    $TxtFeedbackTitulo        = $window.FindName("TxtFeedbackTitulo")
+    $TxtFeedbackSubtitulo     = $window.FindName("TxtFeedbackSubtitulo")
+    $PanelFeedbackDiagnostico = $window.FindName("PanelFeedbackDiagnostico")
+    $TxtFeedbackCausa         = $window.FindName("TxtFeedbackCausa")
+    $TxtFeedbackAcao          = $window.FindName("TxtFeedbackAcao")
+    $TxtFeedbackDetalhes      = $window.FindName("TxtFeedbackDetalhes")
+    $BtnFeedbackCopiar        = $window.FindName("BtnFeedbackCopiar")
+    $BtnFeedbackAbrirLog      = $window.FindName("BtnFeedbackAbrirLog")
+    $BtnFeedbackFechar        = $window.FindName("BtnFeedbackFechar")
 
     $TxtVersao.Text   = "v$($Config.AppVersion)"
     $TxtAmbiente.Text = "Domínio: $($ADCheck.Dominio)  |  DC: $($ADCheck.DC)  |  Operador: $env:USERNAME"
@@ -34,6 +46,7 @@ function Start-MainController {
     $BtnAplicar       = $window.FindName("BtnAplicar")
     $GridSimulacao    = $window.FindName("GridSimulacao")
     $TxtResumo        = $window.FindName("TxtResumo")
+    $BtnVerUltimoErro = $window.FindName("BtnVerUltimoErro")
 
     # Controles - Aba 2: Consultar Usuário
     $TxtConsultaBusca       = $window.FindName("TxtConsultaBusca")
@@ -64,6 +77,7 @@ function Start-MainController {
     $TxtFiltroData         = $window.FindName("TxtFiltroData")
     $BtnFiltrarHist        = $window.FindName("BtnFiltrarHist")
     $BtnAtualizarHist      = $window.FindName("BtnAtualizarHist")
+    $BtnVerErroHist        = $window.FindName("BtnVerErroHist")
     $GridHistorico         = $window.FindName("GridHistorico")
     $GridHistoricoDetalhes = $window.FindName("GridHistoricoDetalhes")
 
@@ -78,7 +92,100 @@ function Start-MainController {
         BackupsCarregados = @()
         LogsCarregados    = @()
         AsyncJob          = $null
+        FeedbackLogPath   = $null
+        UltimoFeedback    = $null
     }
+
+    # Helper: Converter hex para Brush WPF
+    $brushConverter = New-Object System.Windows.Media.BrushConverter
+    $toBrush = {
+        param([string]$Hex)
+        return $brushConverter.ConvertFromString($Hex)
+    }
+
+    # Helper: Exibir modal de diagnóstico / resultado na tela
+    $showFeedbackModal = {
+        param(
+            [ValidateSet("Erro", "Aviso", "Sucesso")]
+            [string]$Tipo = "Erro",
+            [string]$Titulo = "Erro na Operação",
+            [string]$Subtitulo = "",
+            [string]$Causa = "",
+            [string]$Acao = "",
+            [string]$Relatorio = "",
+            [string]$LogPath = ""
+        )
+
+        switch ($Tipo) {
+            "Erro" {
+                $BorderFeedbackHeader.Background     = & $toBrush "#DC2626"
+                $TxtFeedbackSubtitulo.Foreground     = & $toBrush "#FEE2E2"
+                $PanelFeedbackDiagnostico.Background = & $toBrush "#FEF2F2"
+                $PanelFeedbackDiagnostico.BorderBrush = & $toBrush "#FECACA"
+            }
+            "Aviso" {
+                $BorderFeedbackHeader.Background     = & $toBrush "#D97706"
+                $TxtFeedbackSubtitulo.Foreground     = & $toBrush "#FEF3C7"
+                $PanelFeedbackDiagnostico.Background = & $toBrush "#FFFBEB"
+                $PanelFeedbackDiagnostico.BorderBrush = & $toBrush "#FDE68A"
+            }
+            "Sucesso" {
+                $BorderFeedbackHeader.Background     = & $toBrush "#16A34A"
+                $TxtFeedbackSubtitulo.Foreground     = & $toBrush "#DCFCE7"
+                $PanelFeedbackDiagnostico.Background = & $toBrush "#F0FDF4"
+                $PanelFeedbackDiagnostico.BorderBrush = & $toBrush "#BBF7D0"
+            }
+        }
+
+        $TxtFeedbackTitulo.Text    = $Titulo
+        $TxtFeedbackSubtitulo.Text = $Subtitulo
+        $TxtFeedbackCausa.Text     = $Causa
+        $TxtFeedbackAcao.Text      = $Acao
+        $TxtFeedbackDetalhes.Text  = $Relatorio
+
+        if ([string]::IsNullOrWhiteSpace($Causa) -and [string]::IsNullOrWhiteSpace($Acao)) {
+            $PanelFeedbackDiagnostico.Visibility = [System.Windows.Visibility]::Collapsed
+        } else {
+            $PanelFeedbackDiagnostico.Visibility = [System.Windows.Visibility]::Visible
+        }
+
+        $state.FeedbackLogPath = $LogPath
+        if (-not [string]::IsNullOrWhiteSpace($LogPath) -and (Test-Path -LiteralPath $LogPath)) {
+            $BtnFeedbackAbrirLog.Visibility = [System.Windows.Visibility]::Visible
+        } else {
+            $BtnFeedbackAbrirLog.Visibility = [System.Windows.Visibility]::Collapsed
+        }
+
+        $BtnFeedbackCopiar.Content = "Copiar Relatório"
+        $FeedbackOverlay.Visibility = [System.Windows.Visibility]::Visible
+    }
+
+    $BtnFeedbackFechar.Add_Click({
+        $FeedbackOverlay.Visibility = [System.Windows.Visibility]::Collapsed
+    })
+
+    $BtnFeedbackCopiar.Add_Click({
+        try {
+            [System.Windows.Clipboard]::SetText($TxtFeedbackDetalhes.Text)
+            $BtnFeedbackCopiar.Content = "Copiado!"
+            $TxtStatus.Text = "Relatório de diagnóstico copiado para a área de transferência."
+        } catch {
+            [System.Windows.MessageBox]::Show("Não foi possível copiar automaticamente. Selecione o texto no quadro e pressione Ctrl+C.", "Aviso", "OK", "Warning") | Out-Null
+        }
+    })
+
+    $BtnFeedbackAbrirLog.Add_Click({
+        if (-not [string]::IsNullOrWhiteSpace($state.FeedbackLogPath) -and (Test-Path -LiteralPath $state.FeedbackLogPath)) {
+            Start-Process explorer.exe -ArgumentList "/select,`"$($state.FeedbackLogPath)`""
+        }
+    })
+
+    $BtnVerUltimoErro.Add_Click({
+        if ($state.UltimoFeedback) {
+            $f = $state.UltimoFeedback
+            & $showFeedbackModal -Tipo $f.Tipo -Titulo $f.Titulo -Subtitulo $f.Subtitulo -Causa $f.Causa -Acao $f.Acao -Relatorio $f.Relatorio -LogPath $f.LogPath
+        }
+    })
 
     # Timer de monitoramento de tarefas assíncronas (mantém a UI responsiva)
     $asyncTimer = New-Object System.Windows.Threading.DispatcherTimer
@@ -114,10 +221,14 @@ function Start-MainController {
 
             if ($erroFatal) {
                 $TxtStatus.Text = "Erro na operação."
-                [System.Windows.MessageBox]::Show($erroFatal, "Erro", "OK", "Error") | Out-Null
+                $diag = Get-FriendlyErrorDiagnosis -ErrorMessage $erroFatal
+                $rel  = Format-ErrorReport -Operacao $job.Titulo -Versao $Config.AppVersion -ErroUnico $erroFatal
+                & $showFeedbackModal -Tipo "Erro" -Titulo $diag.Titulo -Subtitulo "Falha durante: $($job.Titulo)" -Causa $diag.CausaProvavel -Acao $diag.AcaoRecomendada -Relatorio $rel
             } elseif ($retorno -and -not $retorno.Ok) {
                 $TxtStatus.Text = "Erro na operação."
-                [System.Windows.MessageBox]::Show($retorno.Error, "Erro", "OK", "Error") | Out-Null
+                $diag = Get-FriendlyErrorDiagnosis -ErrorMessage $retorno.Error
+                $rel  = Format-ErrorReport -Operacao $job.Titulo -Versao $Config.AppVersion -ErroUnico $retorno.Error
+                & $showFeedbackModal -Tipo "Erro" -Titulo $diag.Titulo -Subtitulo "Falha durante: $($job.Titulo)" -Causa $diag.CausaProvavel -Acao $diag.AcaoRecomendada -Relatorio $rel
             } elseif ($job.OnComplete) {
                 & $job.OnComplete $retorno.Result
             }
@@ -157,6 +268,7 @@ function Start-MainController {
                 . "$BaseDir\src\services\PermissionService.ps1"
                 . "$BaseDir\src\services\BackupService.ps1"
                 . "$BaseDir\src\services\AuditService.ps1"
+                . "$BaseDir\src\services\ErrorDiagnosticService.ps1"
 
                 $sb = [scriptblock]::Create($WorkCode)
                 $res = & $sb $Params $ProgressState
@@ -168,6 +280,7 @@ function Start-MainController {
 
         $handle = $ps.BeginInvoke()
         $state.AsyncJob = [PSCustomObject]@{
+            Titulo     = $Titulo
             PowerShell = $ps
             Handle     = $handle
             Progress   = $progress
@@ -342,6 +455,9 @@ function Start-MainController {
                 $alertas   = @($state.SimulacaoAtual | Where-Object { $_.CodigoAcao -in @("ALERTA_DENY", "ERRO") }).Count
 
                 $BtnAplicar.IsEnabled = ($pendentes -gt 0)
+                $BtnVerUltimoErro.Visibility = [System.Windows.Visibility]::Collapsed
+                $state.UltimoFeedback = $null
+                $TxtResumo.Foreground = if ($alertas -gt 0) { & $toBrush "#B91C1C" } else { & $toBrush "#475569" }
                 $TxtResumo.Text = "Resultado: $pendentes alteração(ões) pendente(s) | $alertas alerta(s) de Deny/Erro."
                 $TxtStatus.Text = "Simulação concluída para $($state.CtxAtual.ContaCompleta)."
             }
@@ -404,22 +520,130 @@ function Start-MainController {
             -OnComplete {
                 param($res)
                 if ($res.Abortado) {
-                    [System.Windows.MessageBox]::Show("Operação abortada. Falha ao gerar backup:`n$($res.Mensagem)", "Erro no Backup", "OK", "Error") | Out-Null
+                    $diag = Get-FriendlyErrorDiagnosis -ErrorMessage $res.Mensagem
+                    $rel  = Format-ErrorReport `
+                        -Operacao "Backup de ACLs (Pré-Aplicação)" `
+                        -Versao $Config.AppVersion `
+                        -UsuarioAlvo $state.CtxAtual.ContaCompleta `
+                        -Destino $destinoAtual `
+                        -Permissao $state.PermissaoAtual `
+                        -Escopo $state.EscopoAtual `
+                        -ErroUnico $res.Mensagem
+
+                    $state.UltimoFeedback = [PSCustomObject]@{
+                        Tipo = "Erro"; Titulo = "Operação Abortada - Falha no Backup"
+                        Subtitulo = $diag.Titulo; Causa = $diag.CausaProvavel; Acao = $diag.AcaoRecomendada
+                        Relatorio = $rel; LogPath = ""
+                    }
+                    $BtnVerUltimoErro.Visibility = [System.Windows.Visibility]::Visible
+                    $TxtResumo.Foreground = & $toBrush "#B91C1C"
+                    $TxtResumo.Text = "ERRO NO BACKUP: $($diag.Titulo). Clique em 'Ver / Copiar Erro' para detalhes."
                     $TxtStatus.Text = "Aplicação abortada por falha no backup."
+
+                    & $showFeedbackModal -Tipo "Erro" -Titulo "Operação Abortada - Falha no Backup" `
+                        -Subtitulo $diag.Titulo -Causa $diag.CausaProvavel -Acao $diag.AcaoRecomendada -Relatorio $rel
                     return
                 }
 
-                $erros = @($res.Resultados | Where-Object { $_.Status -eq "ERRO" }).Count
+                # Atualizar tabela da Aba 1 com o resultado real de cada pasta
+                $mapaRes = @{}
+                foreach ($r in @($res.Resultados)) { $mapaRes[$r.Caminho] = $r }
+                $visaoPos = foreach ($simItem in @($state.SimulacaoAtual)) {
+                    $r = $mapaRes[$simItem.CaminhoCompleto]
+                    if ($r) {
+                        $novoCodigo = if ($r.Status -eq "ERRO") { "ERRO" } elseif ($r.Status -eq "SUCESSO") { "SUCESSO" } else { $simItem.CodigoAcao }
+                        $novaAcao   = if ($r.Status -eq "ERRO") { "[ERRO] $($r.Detalhe -replace '`r?`n', ' ')" } elseif ($r.Status -eq "SUCESSO") { "[SUCESSO] $($r.Detalhe)" } else { $simItem.Acao }
+                        [PSCustomObject]@{
+                            Pasta           = $simItem.Pasta
+                            CaminhoCompleto = $simItem.CaminhoCompleto
+                            Papel           = $simItem.Papel
+                            AcessoAtual     = $r.Depois
+                            HerancaQuebrada = $simItem.HerancaQuebrada
+                            CodigoAcao      = $novoCodigo
+                            Acao            = $novaAcao
+                        }
+                    } else {
+                        $simItem
+                    }
+                }
+                $GridSimulacao.ItemsSource = @($visaoPos)
+
+                $itensErro      = @($res.Resultados | Where-Object { $_.Status -eq "ERRO" })
+                $erros          = $itensErro.Count
+                $totalAlteradas = @($res.Resultados | Where-Object { $_.Status -eq "SUCESSO" }).Count
                 $BtnAplicar.IsEnabled = $false
 
                 & $carregarBackups
                 & $carregarHistorico
 
-                $TxtStatus.Text = "Aplicação concluída ($erros erro(s))."
-                [System.Windows.MessageBox]::Show(
-                    "Processo concluído!`nErros: $erros`nBackup: $($res.PastaBackup)`nLog: $($res.LogPath)",
-                    "Concluído", "OK", "Information"
-                ) | Out-Null
+                if ($erros -gt 0) {
+                    $primeiroErro = ($itensErro[0].Detalhe -replace "`r?`n", " ").Trim()
+                    $diag = Get-FriendlyErrorDiagnosis -ErrorMessage $primeiroErro
+                    $rel  = Format-ErrorReport `
+                        -Operacao "Aplicação de Permissões" `
+                        -Versao $Config.AppVersion `
+                        -UsuarioAlvo $state.CtxAtual.ContaCompleta `
+                        -Destino $destinoAtual `
+                        -Permissao $state.PermissaoAtual `
+                        -Escopo $state.EscopoAtual `
+                        -BackupPath $res.PastaBackup `
+                        -LogPath $res.LogPath `
+                        -ItensErro $itensErro
+
+                    $tipoModal = if ($totalAlteradas -gt 0) { "Aviso" } else { "Erro" }
+                    $tituloModal = if ($totalAlteradas -gt 0) {
+                        "Aplicação Parcial ($totalAlteradas alterada(s), $erros erro(s))"
+                    } else {
+                        "Falha ao Aplicar Permissões ($erros erro(s))"
+                    }
+
+                    $state.UltimoFeedback = [PSCustomObject]@{
+                        Tipo      = $tipoModal
+                        Titulo    = $tituloModal
+                        Subtitulo = $diag.Titulo
+                        Causa     = $diag.CausaProvavel
+                        Acao      = $diag.AcaoRecomendada
+                        Relatorio = $rel
+                        LogPath   = $res.LogPath
+                    }
+                    $BtnVerUltimoErro.Visibility = [System.Windows.Visibility]::Visible
+                    $TxtResumo.Foreground = & $toBrush "#B91C1C"
+                    $TxtResumo.Text = "ERRO ($erros): $($diag.Titulo) — clique em 'Ver / Copiar Erro' para enviar à TI."
+                    $TxtStatus.Text = "Aplicação finalizada com $erros erro(s)."
+
+                    & $showFeedbackModal `
+                        -Tipo $tipoModal `
+                        -Titulo $tituloModal `
+                        -Subtitulo $diag.Titulo `
+                        -Causa $diag.CausaProvavel `
+                        -Acao $diag.AcaoRecomendada `
+                        -Relatorio $rel `
+                        -LogPath $res.LogPath
+                } else {
+                    $BtnVerUltimoErro.Visibility = [System.Windows.Visibility]::Collapsed
+                    $state.UltimoFeedback = $null
+                    $TxtResumo.Foreground = & $toBrush "#166534"
+                    $TxtResumo.Text = "Permissões aplicadas com sucesso! ($totalAlteradas pasta(s) alterada(s), 0 erros)."
+                    $TxtStatus.Text = "Aplicação concluída com sucesso ($totalAlteradas alterada(s))."
+
+                    $resumoOk = @(
+                        "Operação concluída sem erros."
+                        ""
+                        "Usuário   : $($state.CtxAtual.ContaCompleta)"
+                        "Destino   : $destinoAtual"
+                        "Permissão : $($state.PermissaoAtual) ($($state.EscopoAtual))"
+                        "Alteradas : $totalAlteradas pasta(s)"
+                        "Backup    : $($res.PastaBackup)"
+                        "Log       : $($res.LogPath)"
+                    ) -join "`r`n"
+
+                    & $showFeedbackModal `
+                        -Tipo "Sucesso" `
+                        -Titulo "Permissões Aplicadas com Sucesso" `
+                        -Subtitulo "$totalAlteradas pasta(s) alterada(s) para $($state.CtxAtual.ContaCompleta)" `
+                        -Relatorio $resumoOk `
+                        -LogPath $res.LogPath
+                }
             }
     })
 
@@ -584,8 +808,13 @@ function Start-MainController {
                 param($res)
                 & $carregarBackups
                 $TxtStatus.Text = $res.Mensagem
-                $icone = if ($res.Sucesso) { "Information" } else { "Warning" }
-                [System.Windows.MessageBox]::Show($res.Mensagem, "Restauração de Backup", "OK", $icone) | Out-Null
+                if ($res.Sucesso) {
+                    [System.Windows.MessageBox]::Show($res.Mensagem, "Restauração de Backup", "OK", "Information") | Out-Null
+                } else {
+                    $diag = Get-FriendlyErrorDiagnosis -ErrorMessage $res.Mensagem
+                    $rel  = Format-ErrorReport -Operacao "Restauração de Backup" -Versao $Config.AppVersion -BackupPath $sel.PastaBackup -ErroUnico $res.Mensagem
+                    & $showFeedbackModal -Tipo "Erro" -Titulo "Falha na Restauração de Backup" -Subtitulo $diag.Titulo -Causa $diag.CausaProvavel -Acao $diag.AcaoRecomendada -Relatorio $rel
+                }
             }
     })
 
@@ -605,12 +834,54 @@ function Start-MainController {
         })
     }
 
+    $abrirErroHistorico = {
+        $selLog = $GridHistorico.SelectedItem
+        if (-not $selLog) { return }
+        $itensErro = @($selLog.Detalhes | Where-Object { $_.Status -eq "ERRO" })
+        if ($itensErro.Count -eq 0) { return }
+
+        $primeiroErro = ($itensErro[0].Detalhe -replace "`r?`n", " ").Trim()
+        $diag = Get-FriendlyErrorDiagnosis -ErrorMessage $primeiroErro
+        $rel  = Format-ErrorReport `
+            -Operacao "Histórico - Aplicação de Permissões ($($selLog.DataHora))" `
+            -Versao $selLog.Versao `
+            -Operador $selLog.Operador `
+            -Estacao $selLog.Estacao `
+            -UsuarioAlvo $selLog.Usuario `
+            -Destino $selLog.Destino `
+            -Permissao $selLog.PermissaoSolicitada `
+            -Escopo $selLog.EscopoSolicitado `
+            -BackupPath $selLog.Backup `
+            -LogPath $selLog.LogPath `
+            -ItensErro $itensErro
+
+        & $showFeedbackModal `
+            -Tipo "Erro" `
+            -Titulo "Erro Registrado no Histórico ($($itensErro.Count) erro(s))" `
+            -Subtitulo "$($diag.Titulo) — $($selLog.DataHora) | Estação: $($selLog.Estacao)" `
+            -Causa $diag.CausaProvavel `
+            -Acao $diag.AcaoRecomendada `
+            -Relatorio $rel `
+            -LogPath $selLog.LogPath
+    }
+
+    $BtnVerErroHist.Add_Click($abrirErroHistorico)
+
     $GridHistorico.Add_SelectionChanged({
         $sel = $GridHistorico.SelectedItem
         if ($sel -and $sel.Detalhes) {
             $GridHistoricoDetalhes.ItemsSource = @($sel.Detalhes)
+            $BtnVerErroHist.IsEnabled = ([int]$sel.TotalErros -gt 0)
         } else {
             $GridHistoricoDetalhes.ItemsSource = $null
+            $BtnVerErroHist.IsEnabled = $false
+        }
+    })
+
+    $GridHistoricoDetalhes.Add_MouseDoubleClick({
+        $det = $GridHistoricoDetalhes.SelectedItem
+        if ($det -and $det.Status -eq "ERRO") {
+            & $abrirErroHistorico
         }
     })
 

@@ -138,6 +138,25 @@
                               GridLinesVisibility="Horizontal"
                               HeadersVisibility="Column"
                               BorderBrush="#CBD5E1">
+                        <DataGrid.RowStyle>
+                            <Style TargetType="DataGridRow">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding CodigoAcao}" Value="ERRO">
+                                        <Setter Property="Background" Value="#FEF2F2"/>
+                                        <Setter Property="Foreground" Value="#991B1B"/>
+                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding CodigoAcao}" Value="ALERTA_DENY">
+                                        <Setter Property="Background" Value="#FFFBEB"/>
+                                        <Setter Property="Foreground" Value="#92400E"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding CodigoAcao}" Value="SUCESSO">
+                                        <Setter Property="Background" Value="#F0FDF4"/>
+                                        <Setter Property="Foreground" Value="#166534"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGrid.RowStyle>
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Pasta" Binding="{Binding Pasta}" Width="2*"/>
                             <DataGridTextColumn Header="Papel" Binding="{Binding Papel}" Width="75"/>
@@ -148,8 +167,14 @@
                     </DataGrid>
 
                     <!-- Resumo -->
-                    <TextBlock Name="TxtResumo" Grid.Row="4" Margin="0,8,0,0" Foreground="#475569" FontSize="12"
-                               Text="Selecione o usuário, informe a pasta destino e clique em Simular."/>
+                    <DockPanel Grid.Row="4" Margin="0,8,0,0">
+                        <Button Name="BtnVerUltimoErro" DockPanel.Dock="Right"
+                                Content="Ver / Copiar Erro" Background="#DC2626"
+                                Padding="10,4" FontSize="11" Visibility="Collapsed" Margin="10,0,0,0"/>
+                        <TextBlock Name="TxtResumo" VerticalAlignment="Center" Foreground="#475569" FontSize="12"
+                                   TextWrapping="Wrap"
+                                   Text="Selecione o usuário, informe a pasta destino e clique em Simular."/>
+                    </DockPanel>
                 </Grid>
             </TabItem>
 
@@ -347,11 +372,22 @@
                         <TextBox Name="TxtFiltroData" Grid.Column="5" Margin="0,0,12,0" ToolTip="Ex: 2026-11-26"/>
 
                         <Button Name="BtnFiltrarHist" Grid.Column="6" Content="Filtrar" Background="#0284C7" Margin="0,0,8,0"/>
-                        <Button Name="BtnAtualizarHist" Grid.Column="7" Content="Atualizar" Background="#475569"/>
+                        <Button Name="BtnAtualizarHist" Grid.Column="7" Content="Atualizar" Background="#475569" Margin="0,0,8,0"/>
+                        <Button Name="BtnVerErroHist" Grid.Column="8" Content="Ver / Copiar Erro" Background="#DC2626" HorizontalAlignment="Left" IsEnabled="False"/>
                     </Grid>
 
                     <DataGrid Name="GridHistorico" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
                               AlternatingRowBackground="#F8FAFC" GridLinesVisibility="Horizontal" HeadersVisibility="Column" BorderBrush="#CBD5E1">
+                        <DataGrid.RowStyle>
+                            <Style TargetType="DataGridRow">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding TemErros}" Value="True">
+                                        <Setter Property="Background" Value="#FEF2F2"/>
+                                        <Setter Property="Foreground" Value="#991B1B"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGrid.RowStyle>
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Data/Hora" Binding="{Binding DataHora}" Width="140"/>
                             <DataGridTextColumn Header="Operador" Binding="{Binding Operador}" Width="150"/>
@@ -364,9 +400,24 @@
                         </DataGrid.Columns>
                     </DataGrid>
 
-                    <GroupBox Grid.Row="3" Header="Detalhes da operação selecionada (Antes / Depois)" Padding="6" BorderBrush="#CBD5E1">
+                    <GroupBox Grid.Row="3" Header="Detalhes da operação selecionada (Antes / Depois — clique duplo em uma linha com erro para abrir diagnóstico)" Padding="6" BorderBrush="#CBD5E1">
                         <DataGrid Name="GridHistoricoDetalhes" AutoGenerateColumns="False" IsReadOnly="True"
                                   AlternatingRowBackground="#F8FAFC" GridLinesVisibility="Horizontal" HeadersVisibility="Column" BorderBrush="#CBD5E1">
+                            <DataGrid.RowStyle>
+                                <Style TargetType="DataGridRow">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Status}" Value="ERRO">
+                                            <Setter Property="Background" Value="#FEF2F2"/>
+                                            <Setter Property="Foreground" Value="#991B1B"/>
+                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Status}" Value="SUCESSO">
+                                            <Setter Property="Background" Value="#F0FDF4"/>
+                                            <Setter Property="Foreground" Value="#166534"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </DataGrid.RowStyle>
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Caminho" Binding="{Binding Caminho}" Width="2*"/>
                                 <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="95"/>
@@ -401,6 +452,83 @@
                                FontSize="12" Foreground="#475569" TextWrapping="Wrap"
                                TextAlignment="Center" HorizontalAlignment="Center"/>
                 </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Overlay de Diagnóstico / Feedback de Erro e Resultado -->
+        <Grid Name="FeedbackOverlay" Grid.RowSpan="3" Background="#990F172A" Visibility="Collapsed">
+            <Border Background="White" CornerRadius="8" Width="740" MaxHeight="600"
+                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                    BorderBrush="#CBD5E1" BorderThickness="1">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Cabeçalho colorido -->
+                    <Border Name="BorderFeedbackHeader" Grid.Row="0" Background="#DC2626"
+                            CornerRadius="8,8,0,0" Padding="20,14">
+                        <StackPanel>
+                            <TextBlock Name="TxtFeedbackTitulo" Text="Erro na Operação"
+                                       Foreground="White" FontSize="16" FontWeight="Bold" TextWrapping="Wrap"/>
+                            <TextBlock Name="TxtFeedbackSubtitulo" Text=""
+                                       Foreground="#FEE2E2" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Diagnóstico (Causa + Ação recomendada) -->
+                    <Border Name="PanelFeedbackDiagnostico" Grid.Row="1" Background="#FEF2F2"
+                            BorderBrush="#FECACA" BorderThickness="0,0,0,1" Padding="20,12">
+                        <StackPanel>
+                            <TextBlock Text="DIAGNÓSTICO PROVÁVEL" FontSize="10" FontWeight="Bold" Foreground="#991B1B"/>
+                            <TextBlock Name="TxtFeedbackCausa" Text="" FontSize="12.5" Foreground="#1E293B"
+                                       TextWrapping="Wrap" Margin="0,3,0,8"/>
+                            <TextBlock Text="O QUE FAZER / ORIENTAÇÃO PARA TI" FontSize="10" FontWeight="Bold" Foreground="#991B1B"/>
+                            <TextBlock Name="TxtFeedbackAcao" Text="" FontSize="12.5" Foreground="#1E293B"
+                                       TextWrapping="Wrap" Margin="0,3,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Relatório técnico selecionável e copiável -->
+                    <Grid Grid.Row="2" Margin="20,14,20,12">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Text="Detalhes técnicos completos (você pode copiar e enviar para a TI):"
+                                   FontSize="11.5" FontWeight="SemiBold" Foreground="#475569" Margin="0,0,0,6"/>
+                        <TextBox Name="TxtFeedbackDetalhes" Grid.Row="1"
+                                 IsReadOnly="True"
+                                 AcceptsReturn="True"
+                                 TextWrapping="Wrap"
+                                 VerticalScrollBarVisibility="Auto"
+                                 HorizontalScrollBarVisibility="Auto"
+                                 VerticalContentAlignment="Top"
+                                 FontFamily="Consolas"
+                                 FontSize="11.5"
+                                 Background="#F8FAFC"
+                                 Foreground="#0F172A"
+                                 BorderBrush="#CBD5E1"
+                                 Padding="10"
+                                 MinHeight="170"
+                                 MaxHeight="240"/>
+                    </Grid>
+
+                    <!-- Rodapé com ações -->
+                    <Border Grid.Row="3" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="0,1,0,0"
+                            CornerRadius="0,0,8,8" Padding="20,12">
+                        <DockPanel>
+                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                                <Button Name="BtnFeedbackCopiar" Content="Copiar Relatório" Background="#0EA39D" Margin="0,0,8,0"/>
+                                <Button Name="BtnFeedbackAbrirLog" Content="Abrir Arquivo de Log" Background="#475569" Visibility="Collapsed"/>
+                            </StackPanel>
+                            <Button Name="BtnFeedbackFechar" Content="Fechar" Background="#2563EB" HorizontalAlignment="Right" MinWidth="90"/>
+                        </DockPanel>
+                    </Border>
+                </Grid>
             </Border>
         </Grid>
     </Grid>

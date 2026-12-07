@@ -49,6 +49,7 @@ if (-not $isAdmin) {
 . "$BaseDir\src\services\PermissionService.ps1"
 . "$BaseDir\src\services\BackupService.ps1"
 . "$BaseDir\src\services\AuditService.ps1"
+. "$BaseDir\src\services\ErrorDiagnosticService.ps1"
 
 $config = Get-AppConfig -BaseDir $BaseDir
 
