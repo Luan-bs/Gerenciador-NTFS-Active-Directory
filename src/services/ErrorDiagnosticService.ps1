@@ -1,4 +1,4 @@
-# Serviço de diagnóstico amigável e formatação de relatórios de erro
+﻿# Serviço de diagnóstico amigável e formatação de relatórios de erro
 
 function Get-FriendlyErrorDiagnosis {
     param(

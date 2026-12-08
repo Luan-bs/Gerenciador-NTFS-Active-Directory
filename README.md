@@ -42,9 +42,10 @@ Gerenciador_AD/
 │   │   ├── DirectoryService.ps1        # Atalhos de servidor, cálculo automático de raiz e cadeia de pastas
 │   │   ├── PermissionService.ps1       # Diagnóstico (nível + escopo), simulação, aplicação e análise de estrutura
 │   │   ├── BackupService.ps1           # Backup cirúrgico (icacls /save), manifesto JSON e restauração
-│   │   └── AuditService.ps1            # Logs individuais por operação em JSON
+│   │   ├── AuditService.ps1            # Logs individuais por operação em JSON
+│   │   └── ErrorDiagnosticService.ps1  # Diagnóstico amigável de erros e geração de relatório copiável
 │   └── ui/
-│       ├── GerenciadorAD.xaml          # Interface WPF com 5 abas e overlay de carregamento
+│       ├── GerenciadorAD.xaml          # Interface WPF com 5 abas, loading e modal de diagnóstico de erro
 │       └── MainController.ps1          # Controle de eventos, execução assíncrona e estado das telas
 ├── docs/
 │   └── GUIA_COMPLETO.md                # Guia didático passo a passo (conceitos, arquitetura e comandos)
@@ -67,10 +68,11 @@ Gerenciador_AD/
    * Seleção apenas da **Pasta Destino** (com atalho `\EMPRESA\...` ou caminho completo). A raiz da cadeia é calculada automaticamente na primeira pasta abaixo do servidor (`\\SERVIDOR\compartilhamento\EMPRESA`, etc.), sem alterar a ACL da raiz do compartilhamento.
    * Escolha do **Nível de Permissão** (`Modificar`, `Ler e Executar`, `Listar Conteúdo`) e do **Escopo** (`Esta pasta, subpastas e arquivos` ou `Somente esta pasta`).
    * Simulação antes da aplicação, gerando backup obrigatório via `icacls /save` e gravando log individual com estado **Antes / Depois**.
+   * Feedback visual por status na tabela e modal de diagnóstico de erros com causa provável, orientação para a TI e botões **Copiar Relatório** e **Abrir Arquivo de Log**.
 2. **Consultar Usuário:** Inspeção das permissões efetivas de um usuário em uma pasta específica e listagem completa dos seus grupos no AD (diretos e aninhados).
 3. **Analisar Estrutura:** Varredura de subpastas destacando herança quebrada, total de regras e presença de regras `Deny`.
 4. **Restaurar Backup:** Listagem de backups a partir do `manifest.json`, visualização das pastas afetadas e reversão das ACLs via `icacls /restore` com confirmação.
-5. **Histórico:** Consulta aos logs individuais em `logs\` com filtros por usuário, operador e data, exibindo os detalhes de cada pasta (**Antes** e **Depois**).
+5. **Histórico:** Consulta aos logs individuais em `logs\` com filtros por usuário, operador e data, exibindo os detalhes de cada pasta (**Antes** e **Depois**), destaque visual de operações com erro e acesso ao modal de diagnóstico pelo botão **Ver / Copiar Erro** (ou clique duplo na linha com erro).
 
 ---
 
