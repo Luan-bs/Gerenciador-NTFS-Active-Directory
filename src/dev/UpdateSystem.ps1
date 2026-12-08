@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
     Publica as atualizações do Gerenciador_AD para o servidor de produção.
@@ -49,6 +49,7 @@ $arquivosProducao = [System.Collections.Generic.List[string]]@(
     "src\services\BackupService.ps1"
     "src\services\DirectoryService.ps1"
     "src\services\PermissionService.ps1"
+    "src\services\ErrorDiagnosticService.ps1"
     "src\ui\GerenciadorAD.xaml"
     "src\ui\MainController.ps1"
     "src\dev\DevCli.ps1"

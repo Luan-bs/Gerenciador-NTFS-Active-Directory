@@ -32,9 +32,10 @@ function New-AclBackup {
 
         $saida = & icacls $caminho /save $arquivoAcl /c 2>&1
         if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $arquivoAcl)) {
+            [void](Remove-AclBackup -BackupPath $pastaBackup)
             return [PSCustomObject]@{
                 Sucesso     = $false
-                PastaBackup = $pastaBackup
+                PastaBackup = $null
                 Mensagem    = "Falha no backup de '$caminho': $($saida -join ' ')"
             }
         }
@@ -67,6 +68,22 @@ function New-AclBackup {
         Sucesso     = $true
         PastaBackup = $pastaBackup
         Mensagem    = "Backup gerado com sucesso ($($itensManifesto.Count) pasta(s))."
+    }
+}
+
+function Remove-AclBackup {
+    param(
+        [string]$BackupPath
+    )
+
+    if ([string]::IsNullOrWhiteSpace($BackupPath)) { return $false }
+    if (-not (Test-Path -LiteralPath $BackupPath -PathType Container)) { return $false }
+
+    try {
+        Remove-Item -LiteralPath $BackupPath -Recurse -Force -ErrorAction Stop
+        return $true
+    } catch {
+        return $false
     }
 }
 

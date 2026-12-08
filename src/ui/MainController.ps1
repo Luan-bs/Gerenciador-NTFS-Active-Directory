@@ -498,6 +498,16 @@ function Start-MainController {
                 $res  = Invoke-ApplyPermissions -Simulacao $p.Simulacao -UserContext $p.UserContext -ProgressState $prog
                 $raiz = $p.Simulacao[0].RaizCalculada
 
+                $totalAlteradasWork = @($res | Where-Object { $_.Status -eq "SUCESSO" }).Count
+                $pastaBackupFinal   = $bkp.PastaBackup
+                if ($totalAlteradasWork -eq 0 -and -not [string]::IsNullOrWhiteSpace($bkp.PastaBackup)) {
+                    $prog.Detalhe = "Nenhuma pasta alterada. Removendo backup não utilizado..."
+                    $removido = Remove-AclBackup -BackupPath $bkp.PastaBackup
+                    if ($removido) {
+                        $pastaBackupFinal = "Não mantido (nenhuma pasta foi alterada)"
+                    }
+                }
+
                 $prog.Detalhe = "Gravando log de auditoria..."
                 $logPath = Write-OperationLog `
                     -UserContext $p.UserContext `
@@ -506,14 +516,14 @@ function Start-MainController {
                     -PermissaoSolicitada $p.PermissaoAtual `
                     -EscopoSolicitado $p.EscopoAtual `
                     -Resultados $res `
-                    -PastaBackup $bkp.PastaBackup `
+                    -PastaBackup $pastaBackupFinal `
                     -LogsRoot $p.LogsRoot `
                     -AppVersion $p.AppVersion
 
                 [PSCustomObject]@{
                     Abortado    = $false
                     Resultados  = @($res)
-                    PastaBackup = $bkp.PastaBackup
+                    PastaBackup = $pastaBackupFinal
                     LogPath     = $logPath
                 }
             ' `
@@ -608,7 +618,7 @@ function Start-MainController {
                     }
                     $BtnVerUltimoErro.Visibility = [System.Windows.Visibility]::Visible
                     $TxtResumo.Foreground = & $toBrush "#B91C1C"
-                    $TxtResumo.Text = "ERRO ($erros): $($diag.Titulo) — clique em 'Ver / Copiar Erro' para enviar à TI."
+                    $TxtResumo.Text = "ERRO ($erros): $($diag.Titulo) - clique em 'Ver / Copiar Erro' para enviar à TI."
                     $TxtStatus.Text = "Aplicação finalizada com $erros erro(s)."
 
                     & $showFeedbackModal `
@@ -858,7 +868,7 @@ function Start-MainController {
         & $showFeedbackModal `
             -Tipo "Erro" `
             -Titulo "Erro Registrado no Histórico ($($itensErro.Count) erro(s))" `
-            -Subtitulo "$($diag.Titulo) — $($selLog.DataHora) | Estação: $($selLog.Estacao)" `
+            -Subtitulo "$($diag.Titulo) - $($selLog.DataHora) | Estação: $($selLog.Estacao)" `
             -Causa $diag.CausaProvavel `
             -Acao $diag.AcaoRecomendada `
             -Relatorio $rel `
