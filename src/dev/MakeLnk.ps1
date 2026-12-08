@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
     Cria um atalho (.lnk) na Área de Trabalho apontando para o Main.ps1 no servidor de produção,

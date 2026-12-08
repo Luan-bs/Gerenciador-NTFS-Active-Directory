@@ -1,4 +1,4 @@
-# Serviço de auditoria: um arquivo JSON por operação em logs\
+﻿# Serviço de auditoria: um arquivo JSON por operação em logs\
 
 function Write-OperationLog {
     param(

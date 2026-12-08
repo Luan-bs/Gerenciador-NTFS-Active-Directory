@@ -1,4 +1,4 @@
-# Configurações globais do Gerenciador_AD (Modelo de Exemplo)
+﻿# Configurações globais do Gerenciador_AD (Modelo de Exemplo)
 # Copie este arquivo para "AppConfig.ps1" e ajuste o ServidorBasePadrao para o seu ambiente.
 
 $script:AppConfig = [PSCustomObject]@{
